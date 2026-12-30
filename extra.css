@@ -1,0 +1,384 @@
+.explore {
+  width: 100%;
+  background: #e4f3ec;
+  color: var(--green);
+  border-radius: 15px;
+  margin-top: 14px;
+  padding: 14px;
+}
+.explore svg:last-child {
+  margin-left: auto;
+}
+#lookup,
+#scope {
+  display: block;
+  margin: 0 0 20px;
+  width: 100%;
+  padding: 14px;
+  background: white;
+  border-radius: 15px;
+  border: 1px solid #bdd9cf;
+  font: inherit;
+  color: inherit;
+  font-size: 16px;
+}
+#shelf h2 {
+  margin: 25px 0 15px;
+}
+.topics {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+}
+.topics button {
+  display: block;
+  background: white;
+  padding: 20px;
+  text-align: left;
+  border-radius: 17px;
+  border: 1px solid var(--border);
+}
+.topics button:hover {
+  border-color: var(--green);
+}
+.topics small {
+  margin: 6px 0 12px;
+}
+.topics .bar {
+  height: 5px;
+}
+summary {
+  margin: 24px 0;
+  cursor: pointer;
+}
+details {
+  overflow-wrap: anywhere;
+}
+.hud,
+.review {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 12px 0;
+}
+.hud span {
+  font-size: 21px;
+  color: #ee6256;
+  letter-spacing: 3px;
+}
+.review {
+  margin: 8px auto 12px;
+  color: var(--green);
+}
+.arc {
+  text-align: center;
+}
+.arc h3 {
+  justify-content: center;
+  margin: 5px 0 14px;
+}
+.arc + #result:not(:empty) {
+  margin-top: 16px;
+}
+.sea,
+.mine {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  isolation: isolate;
+}
+.sea {
+  height: 280px;
+  background:
+    radial-gradient(circle at 70% 17%, #ffffff60 2px, transparent 4px) 0 0/52px
+      68px,
+    radial-gradient(circle at 20% 20%, #ffffff30 4px, transparent 6px) 0 0/96px
+      94px,
+    linear-gradient(#58d8d8, #1774ae 75%, #13446b);
+}
+.sea:before,
+.sea:after {
+  content: "";
+  position: absolute;
+  bottom: -18px;
+  left: -5%;
+  width: 110%;
+  height: 43px;
+  background: #ffc474;
+  border-radius: 50%;
+}
+.sea:after {
+  width: 44px;
+  height: 44px;
+  left: calc(50% - 22px);
+  bottom: -14px;
+  background: #173f5d;
+  border: 5px solid #4893b6;
+  box-shadow: inset 0 0 0 6px #082940;
+  box-sizing: border-box;
+}
+.fish {
+  height: 57px;
+  width: 46%;
+  position: absolute;
+  top: calc(5px + var(--lane) * 59px);
+  color: #ffde73;
+  animation: swim 4.2s ease-in-out infinite alternate;
+  animation-delay: calc(var(--lane) * -2.8s);
+  touch-action: manipulation;
+}
+.fish:nth-child(2) {
+  color: #ff9f8a;
+}
+.fish:nth-child(3) {
+  color: #aaf1c6;
+}
+.fish:nth-child(4) {
+  color: #dcc3ff;
+}
+.fish svg {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+}
+.fish span {
+  color: #132e41;
+  position: relative;
+  font-size: clamp(11px, 3vw, 14px);
+  max-width: 60%;
+  overflow-wrap: anywhere;
+  line-height: 1.1;
+}
+@keyframes swim {
+  from {
+    left: 1%;
+  }
+  to {
+    left: 53%;
+  }
+}
+.freeze .fish,
+.fish:focus-visible {
+  animation-play-state: paused;
+}
+#shot {
+  position: absolute;
+  bottom: 13px;
+  background: white;
+  left: 49%;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  z-index: 2;
+}
+.catch {
+  filter: drop-shadow(0 0 8px #fff);
+}
+.miss {
+  opacity: 0.35;
+}
+.mine {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  padding: 52px 12px 17px;
+  background:
+    radial-gradient(ellipse at 25% 90%, #986239 0 7%, transparent 8%) 0 0/66px
+      44px,
+    linear-gradient(#f9cc82 0 16px, #b97740 17px 26px, #70432f 27px, #422735);
+}
+.mine:before {
+  content: "⚙";
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 36px;
+  color: #352338;
+}
+.mine button {
+  background: linear-gradient(140deg, #fff2a9, #ffbb35 65%, #ec8c19);
+  box-shadow:
+    inset 3px 4px #fff4a97d,
+    0 4px #a8601f;
+  height: 48px;
+  border-radius: 40% 58% 35% 48%;
+  font-size: 21px;
+  font-weight: 800;
+  color: #623710;
+}
+.mine .wrong-rock {
+  background: #ff9677;
+}
+.mine .glow {
+  outline: 3px solid white;
+}
+.mine button:disabled {
+  opacity: 0.12;
+}
+#rope {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 3px;
+  height: 0;
+  transform-origin: top;
+  background: #fff;
+  pointer-events: none;
+  z-index: 1;
+}
+#rope:after {
+  content: "";
+  position: absolute;
+  bottom: -9px;
+  left: -8px;
+  width: 14px;
+  height: 14px;
+  border: 3px solid #efe4d3;
+  border-top: 0;
+  border-radius: 0 0 50% 50%;
+}
+#answer {
+  font-size: 20px;
+  letter-spacing: 4px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  margin: 12px;
+}
+#clue {
+  margin: 15px auto;
+  color: var(--green);
+}
+.ladder {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin: 15px auto;
+}
+.ladder span {
+  flex: 1;
+  border-radius: 7px;
+  background: #edf0f4;
+  font-size: 13px;
+  padding: 6px 0;
+}
+.ladder .here {
+  background: #ffce64;
+}
+.ladder .past,
+.quiz .correct {
+  background: #d2f6d6;
+  color: #15593e;
+}
+.quiz .incorrect {
+  background: #ffdfd4;
+}
+.quiz button {
+  justify-content: start;
+  text-align: left;
+}
+.quiz b {
+  color: #684fa9;
+  background: #f0ecff;
+  padding: 5px 10px;
+  border-radius: 9px;
+}
+.arc .actions {
+  margin: 18px 0;
+  color: var(--green);
+  font-size: 13px;
+}
+@media (max-width: 680px) {
+  .topics {
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+  .topics button {
+    padding: 12px;
+  }
+  .hero h2 {
+    font-size: 20px;
+    max-width: 58%;
+  }
+  #lookup::placeholder {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fish {
+    animation: none;
+    left: 5%;
+  }
+  .fish:nth-child(even) {
+    left: 48%;
+  }
+}
+.hero > div {
+  max-width: 56%;
+}
+.hero h2 {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 680px) {
+  .hero > div {
+    max-width: 100%;
+  }
+  .hero h2 {
+    font-size: 18px;
+  }
+}
+#account {
+  border-radius: 24px;
+  background: var(--soft);
+  color: var(--green);
+  padding: 10px 14px;
+  font-size: 14px;
+}
+#account.signed {
+  background: var(--green);
+  color: white;
+}
+.profile {
+  text-align: center;
+}
+.profile h2 {
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+.profile button {
+  margin: 18px auto;
+}
+.profile section {
+  padding: 16px;
+  background: var(--soft);
+}
+#sync-status {
+  color: var(--green);
+  font-size: 14px;
+}
+@media (max-width: 1110px) {
+  #account span {
+    display: none;
+  }
+  #account {
+    padding: 9px;
+  }
+}
+@media (max-width: 400px) {
+  .wrap {
+    gap: 7px;
+    padding-inline: 10px;
+  }
+  .streak {
+    padding: 7px 9px;
+  }
+  .logo {
+    gap: 6px;
+    font-size: 19px;
+  }
+}
+@media (max-width: 350px) {
+  .logo span {
+    display: none;
+  }
+}
