@@ -1,14 +1,14 @@
 // Only account preferences and completed challenge cards are synced.
 const welcome = (() => {
   const brand = () =>
-    `<div class="logo"><span>${icon("BookOpen", 26)}</span>EngLearn</div>`;
+    `<div class="logo"><span>${icon("BookOpen", 26)}</span></div>`;
   function cover(content, init = false) {
     $("header").hidden = true;
     $("header").innerHTML = "";
     $("main").className = "entry";
     $("main").innerHTML = `<div class="entry-card ${init ? "init" : ""}">
   <div class="garden">${brand()}<img src="friend.svg" alt="Capybara đang học tiếng Anh">
-  <div class="garden-note">${icon("Star", 18)} 5.000 từ · 62 chủ đề · 6 trò chơi</div></div>
+  <div class="garden-note">${icon("Star", 18)} 5.000 từ · 62 chủ đề · 9 trò chơi</div></div>
   <div class="entry-body">${content}</div></div>`;
   }
   function login(loading, configured, handler, message) {
@@ -85,8 +85,8 @@ const festival = (() => {
       count = days.filter(Boolean).length;
     return `<section class="festival"><div class="event-head"><b>${icon("Star", 17)} SĂN SAO MỖI NGÀY</b><span>${n}/3 từ</span></div>
  <h2>${n === 3 ? "Bạn đã giành sao hôm nay!" : games[mode()][0]}</h2>
- <div class="event-foot"><small>${n === 3 ? "Ngày mai có thử thách mới." : "Đúng 3 từ khác nhau để nhận 1 sao."}</small>
- <button onclick="play(${mode()},-1)">${n === 3 ? "Chơi tiếp" : "Tham gia"} ${icon("ArrowRight", 16)}</button></div>
+ <div class="event-foot"><small>${n === 3 ? "Ngày mai có thử thách mới." : "Đúng 3 từ khác nhau để nhận 1 sao và 5 💎."}</small>
+ <button onclick="play(${mode()},shop.scope())">${n === 3 ? "Chơi tiếp" : "Tham gia"} ${icon("ArrowRight", 16)}</button></div>
  <div class="medals">${days.map((won, i) => `<span class="${won ? "won" : ""}">${won ? "★" : ["T2", "T3", "T4", "T5", "T6", "T7", "CN"][i]}</span>`).join("")}
  <strong>${icon("Trophy", 19)} ${count >= 3 ? "Đã đạt cúp" : count + "/3 ngày"}</strong></div></section>`;
   }

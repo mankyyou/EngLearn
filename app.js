@@ -23,15 +23,18 @@ function loadProgress(key) {
 let state = Progress.hydrate({}, deviceId);
 const save = () => account.changed();
 function recordAnswer(id, ok) {
+  const award = ok && !state.correct.includes(id);
+  if (award) state.correct.push(id);
   state.answers[id] = [
     Math.max(Date.now(), (state.answers[id]?.[0] || 0) + 1),
     !ok,
   ];
+  return award ? 3 : 0;
 }
 const learnedIds = new Set(state.seen);
 const all = lessons.flatMap((l) => l.cards).sort((a, b) => a.id - b.id),
   seen = (c) => learnedIds.has(c.id);
-const pages = ["Trang chủ", "Bài học", "Trò chơi", "Tiến độ"];
+const pages = ["Trang chủ", "Bài học", "Trò chơi", "Tiến độ", "Shop"];
 const games = [
   ["Ghép từ", "Nối từ với nghĩa tiếng Việt", "Layers"],
   ["Sắp xếp câu", "Ghép các từ thành câu đúng", "Puzzle"],
@@ -41,6 +44,11 @@ games.push(
   ["Săn cá từ vựng", "Ngắm đúng từ, bắn trúng cá", "Target"],
   ["Mỏ vàng chữ cái", "Kéo vàng để ghép từ", "Zap"],
   ["Đỉnh cao tri thức", "Chinh phục 10 câu hỏi", "Trophy"],
+);
+games.push(
+  ["Vệ binh ngân hà", "Hạ đĩa bay qua 3 trạm", "Zap"],
+  ["Đảo ghép đôi", "Ghép 6 cặp trong 60 giây", "Clock"],
+  ["Điền từ song ngữ", "10 câu Việt – Anh", "BookMarked"],
 );
 const num = (n) => String(n).padStart(2, "0");
 const bar = (a, b) =>
@@ -68,10 +76,20 @@ function stats() {
  </section>`;
 }
 function gameList() {
-  return `<div class="games">${[3, 4, 5, 0, 1, 2]
+  const pick = shop.suggest();
+  return `<div class="games">${[
+    pick,
+    ...[8, 6, 7].filter((i) => i !== pick),
+    3,
+    4,
+    5,
+    0,
+    1,
+    2,
+  ]
     .map((i) => {
       const [title, desc, k] = games[i];
-      return `<button class="game c${i % 3}" onclick="play(${i})"><span class="tile">${icon(k, 31)}</span><strong>${title}</strong><small>${desc}</small><b>Chơi ngay ${icon("ArrowRight", 17)}</b></button>`;
+      return `<button class="game c${i % 3} mode-${i}" onclick="play(${i})"><span class="tile">${icon(k, 31)}</span><strong>${title}</strong><small>${desc}</small><b>${i === pick ? "Gợi ý hôm nay" : "Chơi ngay"} ${icon("ArrowRight", 17)}</b></button>`;
     })
     .join("")}</div>`;
 }
@@ -82,16 +100,19 @@ function render(p = page) {
   if (!account.active()) return account.gate();
   $("header").hidden = false;
   $("main").className = "";
+  shop.apply();
   page = p;
   const l =
-      (lessons[state.last]?.cards.some((c) => !seen(c)) &&
+      (shop.topicOf(lessons[state.last]) === shop.topic() &&
+        lessons[state.last]?.cards.some((c) => !seen(c)) &&
         lessons[state.last]) ||
+      lessons.find((l) => l.topic === shop.topic() && !l.cards.every(seen)) ||
       lessons.find((l) => !l.cards.every(seen)) ||
       lessons[0],
     count = l.cards.filter(seen).length;
   $("header").innerHTML =
-    `<div class="wrap"><button class="logo" onclick="go(0)"><span>${icon("BookOpen", 26)}</span>EngLearn</button>
- <nav>${pages.map((t, i) => `<button onclick="go(${i})" class="${i === p ? "active" : ""}">${icon(["House", "BookOpen", "Gamepad2", "ChartNoAxesColumn"][i])}${t}</button>`).join("")}</nav>
+    `<div class="wrap"><button class="logo" aria-label="Trang chính" onclick="go(0)"><span>${icon("BookOpen", 26)}</span></button>
+ <nav>${pages.map((t, i) => `<button onclick="go(${i})" class="${i === p ? "active" : ""}">${icon(["House", "BookOpen", "Gamepad2", "ChartNoAxesColumn", "ShoppingBag"][i])}${t}</button>`).join("")}</nav>
  <button class="streak" onclick="go(3)" aria-label="Chuỗi ${streak()} ngày">${icon("Flame")} ${streak()}</button>
  <button class="bell" aria-label="Nhắc ôn tập" onclick="remind()">${icon("Bell")}</button>${account.button()}</div>`;
   const section = (label, i) =>
@@ -104,16 +125,18 @@ function render(p = page) {
  <h2>${l.title}</h2><div class="meta">${icon("BookOpen", 18)} <span>${l.topic ? l.cards.length + " từ vựng" : "4 từ vựng · 2 mẫu câu"}</span> <em>•</em> <span>${icon("Clock", 17)} 5 phút</span></div>
  <button class="primary" onclick="learn(${l.id})">${count === l.cards.length ? "Ôn lại bài" : count ? "Học tiếp" : "Bắt đầu học"} ${icon("ArrowRight")}</button></div>
  <img src="friend.svg" alt="Capybara đeo tai nghe đọc sách"></section>
- <button class="explore" onclick="go(1)">${icon("BookOpen")} 5.000 từ · ${topics.size} chủ đề ${icon("ArrowRight")}</button>${festival.card()}${section("Trò chơi ôn tập", 2)}${gameList()}
- </div><aside>${stats()}
+ <button class="explore" onclick="go(1)">${icon("BookOpen")} 5.000 từ · ${topics.size} chủ đề ${icon("ArrowRight")}</button>${reading.tile()}${review.tile()}${festival.card()}${section("Ôn tập · " + shop.topic(), 2)}${gameList()}
+ </div><aside>${stats()}${shop.showcase()}
  <button class="reminder" onclick="remind()"><span class="tile">${icon("Bell", 24)}</span><div><strong>Nhắc ôn tập</strong><small>${state.push ? state.time + " hằng ngày" : "Đặt giờ học hằng ngày"}</small></div>${icon("ChevronRight")}</button>
  <section class="word"><h3>${icon("Star")} Từ của ngày</h3><div><strong>${daily.parts[0]}</strong><button aria-label="Nghe phát âm" onclick="speak(${daily.id})">${icon("Volume2")}</button></div>${daily.parts[1]}<p>${daily.parts[2]}</p></section>
  </aside></div>`
       : p === 1
         ? catalog()
         : p === 2
-          ? `<h1>Trò chơi ôn tập</h1><p>Ưu tiên các thẻ bạn đã học và những câu vừa trả lời sai. Sắp xếp câu dùng riêng các mẫu câu giao tiếp.</p>${scopeSelector()}${gameList()}<h2>Điểm cao nhất</h2>${games.map(([name], i) => `<p>${name} · ${state.scores[i]} câu đúng</p>`).join("")}`
-          : `<h1>Tiến độ</h1><p>${streak()} ngày liên tiếp • ${state.seen.length}/${all.length} thẻ đã học • ${lessons.filter((l) => l.cards.every(seen)).length}/${lessons.length} bài hoàn thành</p>${festival.collection()}${stats()}<p>Mỗi thẻ đã xem và mỗi câu trả lời đúng được tính là một lượt học.</p>${state.wrong.length ? `<button class="primary" onclick="study(all.filter(c=>state.wrong.includes(c.id)),'Ôn lỗi sai')">Ôn ${state.wrong.length} thẻ từng sai</button>` : ""}${library(lessons.filter((l) => l.cards.some(seen)))}`;
+          ? `<h1>Trò chơi ôn tập</h1><p>Gợi ý cho bạn · ${shop.topic()}. Sắp xếp câu dùng riêng các mẫu câu giao tiếp.</p>${scopeSelector()}${gameList()}<h2>Điểm cao nhất</h2>${games.map(([name], i) => `<p>${name} · ${state.scores[i]} câu đúng</p>`).join("")}`
+          : p === 4
+            ? shop.page()
+            : `<h1>Tiến độ</h1>${review.tile()}<p>${streak()} ngày liên tiếp • ${state.seen.length}/${all.length} thẻ đã học • ${lessons.filter((l) => l.cards.every(seen)).length}/${lessons.length} bài hoàn thành</p>${festival.collection()}${stats()}<p>Mỗi thẻ đã xem và mỗi câu trả lời đúng được tính là một lượt học.</p>${state.wrong.length ? `<button class="primary" onclick="study(all.filter(c=>state.wrong.includes(c.id)),'Ôn lỗi sai')">Ôn ${state.wrong.length} thẻ từng sai</button>` : ""}${library(lessons.filter((l) => l.cards.some(seen)))}`;
   if (p === 1) browse();
 }
 function go(p) {
@@ -129,10 +152,12 @@ function modal(title, body) {
   dialog.scrollTop = 0;
 }
 dialog.onclose = () => {
+  arena.stop();
   window.speechSynthesis?.cancel();
   if (!account.active()) return account.gate();
   if (page === 1) {
     browse($("#lookup").value, openedTopic);
+    $(".wallet-btn").innerHTML = shop.gem(shop.balance());
     return;
   }
   const scope = $("#scope")?.value;
@@ -158,6 +183,7 @@ function speak(id, example = false) {
 function learn(id) {
   if (!account.active()) return;
   const l = lessons[id];
+  shop.choose(shop.topicOf(l));
   state.last = id;
   state.lastAt = Date.now();
   save();
@@ -175,7 +201,7 @@ function study(cards, title, i = 0) {
   if (!c)
     return modal(
       title,
-      `<h2>Hoàn thành lượt học!</h2><p>Thử nhớ lại qua một trò chơi nhé.</p><button class="primary" onclick="play(3,${cards[0].topic ? topicNames.indexOf(cards[0].topic) : -1})">Săn cá từ vựng</button> <button onclick="dialog.close()">Đóng</button>`,
+      `<h2>Hoàn thành lượt học!</h2><p>Thử nhớ lại qua một trò chơi nhé.</p><button class="primary" onclick="play(3,${shop.scope()})">Săn cá từ vựng</button> <button onclick="dialog.close()">Đóng</button>`,
     );
   const [word, meaning, en, vi] = c.parts;
   if (c.topic) {
@@ -185,7 +211,7 @@ function study(cards, title, i = 0) {
   modal(
     title,
     `${bar(i + 1, cards.length)}<article><small>${c.sentence ? "MẪU CÂU" : "TỪ VỰNG"} · ${i + 1}/${cards.length}</small><h2>${word} <button class="sound" onclick="speak(${c.id})">${icon("Volume2")}</button></h2>${meaning}<section><button onclick="speak(${c.id},true)">${en} ${icon("Volume2", 17)}</button><p>${vi}</p></section></article>
- <div class="actions"><button id="back" ${i ? "" : "disabled"}>Quay lại</button><button class="primary" id="next">${i === cards.length - 1 ? "Hoàn thành" : "Tiếp theo"} ${icon("ArrowRight")}</button></div>`,
+ <small class="learn-gem">${seen(c) ? "Đã học" : "Thẻ mới · +2 💎"}</small><div class="actions"><button id="back" ${i ? "" : "disabled"}>Quay lại</button><button class="primary" id="next">${i === cards.length - 1 ? "Hoàn thành" : "Tiếp theo"} ${icon("ArrowRight")}</button></div>`,
   );
   $("#back").onclick = () => study(cards, title, i - 1);
   $("#next").onclick = () => {
@@ -205,8 +231,10 @@ function shuffle(a) {
   }
   return a;
 }
-function play(mode, scope = Number($("#scope")?.value ?? -1)) {
+function play(mode, scope = Number($("#scope")?.value ?? shop.scope())) {
   if (!account.active()) return;
+  if (mode === 8) return reading.cloze(scope);
+  if (mode >= 6) return arena.launch(mode, scope);
   if (mode >= 3) return arcade(mode, scope);
   const pool =
     mode !== 1 && scope !== -1
@@ -246,7 +274,7 @@ function play(mode, scope = Number($("#scope")?.value ?? -1)) {
  </article><div id="result" role="status"></div>`,
     );
     function check(ok) {
-      recordAnswer(c.id, ok);
+      const earned = recordAnswer(c.id, ok);
       if (ok) {
         score++;
         state.wrong = state.wrong.filter((id) => id !== c.id);
@@ -256,7 +284,7 @@ function play(mode, scope = Number($("#scope")?.value ?? -1)) {
       save();
       $("article").inert = true;
       $("#result").innerHTML =
-        `<b style="color:${ok ? "teal" : "#b34823"}">${ok ? "Chính xác!" : "Đáp án đúng"}</b><p>${mode === 1 ? en : word + " — " + meaning}</p><button class="primary">Tiếp tục</button>`;
+        `<b style="color:${ok ? "teal" : "#b34823"}">${ok ? (earned ? "Chính xác! +3 💎" : "Chính xác!") : "Đáp án đúng"}</b><p>${mode === 1 ? en : word + " — " + meaning}</p><button class="primary">Tiếp tục</button>`;
       $("#result button").onclick = () => {
         i++;
         round();

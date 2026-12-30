@@ -14,18 +14,37 @@ const account = (() => {
   const guest = "eng-v1";
   const key = () =>
     user ? "eng-v2:" + window.SUPABASE_URL + ":" + user.id : guest;
-  const glyph =
-    '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/></svg>';
   function button() {
-    return (
-      '<button id="account-btn" title="Tài khoản" aria-label="Tài khoản" onclick="account.open()" class="' +
-      (user ? "signed" : "") +
-      '">' +
-      glyph +
-      "<span>" +
-      (user ? "Tài khoản" : "Đăng nhập") +
-      "</span></button>"
-    );
+    return `<button class="wallet-btn" aria-label="Shop kim cương" onclick="go(4)">${shop.gem(shop.balance())}</button><button id="account-btn" aria-label="Tài khoản" onclick="account.open()">${shop.face()}</button>`;
+  }
+  async function purchase(i, price, balance) {
+    const session = user;
+    if (!session || !navigator.onLine) return false;
+    if (pending) await pending;
+    if (session !== user) return false;
+    clearTimeout(timer);
+    try {
+      const data = await Progress.sync(
+        store(session.id),
+        Progress.merge(state),
+        (merged) => {
+          if (merged.owned.includes(i)) return;
+          if (balance(merged) < price) throw Error("Insufficient balance");
+          merged.owned.push(i);
+        },
+      );
+      if (user !== session) return false;
+      apply({
+        ...Progress.merge(data, state),
+        time: state.time,
+        push: state.push,
+      });
+      persist();
+      return true;
+    } catch {
+      schedule();
+      return false;
+    }
   }
   function notify(message) {
     status = message;
@@ -37,12 +56,23 @@ const account = (() => {
   let loading = false;
   const active = () => Boolean(user && state.goal && !loading);
   function gate() {
+    if (!user && typeof document !== "undefined" && document.body)
+      delete document.body.dataset.theme;
     if (!user) return welcome.login(!ready, configured, login, status);
     if (loading)
       return welcome.cover('<p role="status">Đang tải tiến độ học…</p>');
     welcome.setup((goal, starter) => {
       if (!user || state.goal) return;
       state.goal = goal;
+      state.focus = [
+        "Thời gian",
+        "Ẩm thực",
+        "Gia đình",
+        "Mua sắm",
+        "Công việc",
+        "Du lịch và giao thông",
+      ][starter];
+      state.focusAt = Date.now();
       state.last = starter;
       state.lastAt = Date.now();
       changed();
@@ -191,6 +221,7 @@ const account = (() => {
     }
     clearTimeout(timer);
     pending = null;
+    if (typeof review !== "undefined") review.stop();
     user = next;
     version++;
     retry = 0;
@@ -337,6 +368,7 @@ const account = (() => {
   }
   return {
     button,
+    purchase,
     changed,
     open,
     init,

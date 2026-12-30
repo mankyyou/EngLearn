@@ -9,15 +9,13 @@ const types = {
 };
 vocabulary.forEach(([word, topic, pos, vi, en], index) => {
   if (!topics.has(topic)) topics.set(topic, []);
-  topics
-    .get(topic)
-    .push({
-      id: 36 + index,
-      sentence: false,
-      topic,
-      pos,
-      parts: [word, vi, en, types[pos]],
-    });
+  topics.get(topic).push({
+    id: 36 + index,
+    sentence: false,
+    topic,
+    pos,
+    parts: [word, vi, en, types[pos]],
+  });
 });
 const topicNames = [
   ...new Set([
@@ -62,7 +60,7 @@ const fold = (s) =>
     .replaceAll("đ", "d");
 function catalog() {
   return `<h1>Bài học</h1><p>5.000 từ phổ biến · ${topics.size} chủ đề · ${lessons.length} bài</p>
- <input id="lookup" type="search" placeholder="Tìm từ tiếng Anh, nghĩa tiếng Việt hoặc chủ đề" aria-label="Tìm bài học" oninput="browse(this.value)">
+ ${reading.tile()}<input id="lookup" type="search" placeholder="Tìm từ tiếng Anh, nghĩa tiếng Việt hoặc chủ đề" aria-label="Tìm bài học" oninput="browse(this.value)">
  <div id="shelf"></div>
  <details><summary>Nguồn dữ liệu và cách chọn từ</summary>
  <p>EngLearn lọc 5.000 từ có nghĩa tiếng Việt theo thứ tự phổ biến từ <a href="https://github.com/aparrish/wordfreq-en-25000">wordfreq</a>. Phân nhóm tự động theo WordNet và điều chỉnh thủ công. Mỗi thẻ chọn một nghĩa, có thể chưa chính xác với mọi ngữ cảnh.</p>
@@ -100,7 +98,7 @@ function browse(query = "", index = -1) {
       if (!fold(t).includes(q)) return "";
       const cards = topics.get(t),
         n = cards.filter(seen).length;
-      return `<button onclick="browse('',${i});window.scrollTo(0,0)"><strong>${t}</strong><small>${n}/${cards.length} từ · ${Math.ceil(cards.length / 10)} bài</small>${bar(n, cards.length)}</button>`;
+      return `<button onclick="chooseTopic(${i})"><strong>${t}</strong><small>${n}/${cards.length} từ · ${Math.ceil(cards.length / 10)} bài</small>${bar(n, cards.length)}</button>`;
     })
     .join("");
   const basics = lessons
@@ -115,18 +113,25 @@ function browse(query = "", index = -1) {
         ? `<h2>Giao tiếp cơ bản · A1</h2>${library(basics)}`
         : "") || "<p>Chưa có kết quả. Hãy thử từ ngắn hơn.</p>";
 }
+function chooseTopic(i) {
+  shop.choose(topicNames[i]);
+  $("main").innerHTML = catalog();
+  browse("", i);
+  window.scrollTo(0, 0);
+}
 function openWord(id) {
+  shop.choose(all[id].topic);
   const l = lessons[all[id].lesson];
   study(l.cards, l.title, l.cards.indexOf(all[id]));
 }
 function chooseGame(i) {
   modal(
     "Ôn " + topicNames[i],
-    `<div class="choices">${[3, 4, 5, 0, 2].map((m) => `<button onclick="play(${m},${i})">${games[m][0]}</button>`).join("")}</div>`,
+    `<div class="choices">${[8, 6, 7, 3, 4, 5, 0, 2].map((m) => `<button onclick="play(${m},${i})">${games[m][0]}</button>`).join("")}</div>`,
   );
 }
 function scopeSelector() {
-  return `<select aria-label="Chủ đề chơi" id="scope"><option value="-1">Ưu tiên từ đã học</option><option value="-2">Ngẫu nhiên · 5.000 từ</option>${topicNames.map((t, i) => `<option value="${i}">${t}</option>`).join("")}</select>`;
+  return `<select onchange="if(this.value>=0){shop.choose(topicNames[this.value]);render(2)}" aria-label="Chủ đề chơi" id="scope"><option value="-1">Ưu tiên từ đã học</option><option value="-2">Ngẫu nhiên · 5.000 từ</option>${topicNames.map((t, i) => `<option value="${i}" ${i === shop.scope() ? "selected" : ""}>${t}</option>`).join("")}</select>`;
 }
 function alternatives(c, pool) {
   const set = new Set([c.parts[0], c.parts[1]]);

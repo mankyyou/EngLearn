@@ -6,7 +6,14 @@ const Progress = (() => {
   function merge(a = {}, b = {}) {
     const out = {
       seen: [],
-      scores: Array(6).fill(0),
+      focus: "",
+      focusAt: 0,
+      owned: [],
+      wear: {},
+      correct: [],
+      read: [],
+      gaps: [],
+      scores: Array(9).fill(0),
       counts: {},
       answers: {},
       stars: {},
@@ -17,6 +24,41 @@ const Progress = (() => {
     const seen = new Set();
     for (const src of [a, b]) {
       if (!src || typeof src !== "object") continue;
+      for (const [key, max] of [
+        ["owned", 12],
+        ["correct", 5036],
+        ["read", 62],
+        ["gaps", 186],
+      ]) {
+        if (Array.isArray(src[key]))
+          out[key] = [
+            ...new Set([
+              ...out[key],
+              ...src[key].filter(
+                (n) => Number.isInteger(n) && n >= 0 && n < max,
+              ),
+            ]),
+          ].sort((x, y) => x - y);
+      }
+      for (const slot of [0, 2, 3]) {
+        const entry = src.wear?.[slot];
+        if (
+          Array.isArray(entry) &&
+          Number.isInteger(entry[1]) &&
+          entry[1] >= -1 &&
+          entry[1] < 12 &&
+          stamp(entry[0]) > (out.wear[slot]?.[0] || 0)
+        )
+          out.wear[slot] = [entry[0], entry[1]];
+      }
+      if (
+        typeof src.focus === "string" &&
+        src.focus.length <= 80 &&
+        stamp(src.focusAt) > out.focusAt
+      ) {
+        out.focus = src.focus;
+        out.focusAt = src.focusAt;
+      }
       if ([6, 12, 20].includes(src.goal)) out.goal = out.goal || src.goal;
       for (const [day, ids] of Object.entries(src.stars || {})) {
         if (!/^\d{4}-\d{1,2}-\d{1,2}$/.test(day) || !Array.isArray(ids))
@@ -87,10 +129,11 @@ const Progress = (() => {
     return p;
   }
   // Optimistic concurrency: a lost race re-reads the new revision before writing.
-  async function sync(store, local) {
+  async function sync(store, local, mutate) {
     for (let i = 0; i < 5; i++) {
       const row = await store.read();
       const data = merge(row?.progress, local);
+      if (mutate) mutate(data);
       if (row && JSON.stringify(merge(row.progress)) === JSON.stringify(data))
         return data;
       if (await store.write(row?.revision, data)) return data;
