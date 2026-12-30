@@ -25,7 +25,7 @@ const Progress = (() => {
     for (const src of [a, b]) {
       if (!src || typeof src !== "object") continue;
       for (const [key, max] of [
-        ["owned", 12],
+        ["owned", 1007],
         ["correct", 5036],
         ["read", 62],
         ["gaps", 186],
@@ -40,13 +40,13 @@ const Progress = (() => {
             ]),
           ].sort((x, y) => x - y);
       }
-      for (const slot of [0, 2, 3]) {
+      for (const slot of [0, 2, 3, 4, 5]) {
         const entry = src.wear?.[slot];
         if (
           Array.isArray(entry) &&
           Number.isInteger(entry[1]) &&
           entry[1] >= -1 &&
-          entry[1] < 12 &&
+          entry[1] < 1007 &&
           stamp(entry[0]) > (out.wear[slot]?.[0] || 0)
         )
           out.wear[slot] = [entry[0], entry[1]];

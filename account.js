@@ -57,7 +57,7 @@ const account = (() => {
   const active = () => Boolean(user && state.goal && !loading);
   function gate() {
     if (!user && typeof document !== "undefined" && document.body)
-      delete document.body.dataset.theme;
+      if (typeof shop !== "undefined") shop.reset();
     if (!user) return welcome.login(!ready, configured, login, status);
     if (loading)
       return welcome.cover('<p role="status">Đang tải tiến độ học…</p>');

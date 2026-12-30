@@ -559,12 +559,103 @@ dialog:has(.sheet) {
   touch-action: none;
   cursor: move;
 }
-.mini-review > img {
-  position: absolute;
-  width: 25%;
-  left: 5.25%;
-  top: 0;
-  transform: translateY(50%);
-  pointer-events: none;
-  border-radius: 50%;
+
+header nav button.active {
+  background: var(--menu-paint, var(--soft));
+  color: #154243;
+}
+body[data-theme="landscape"]::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--landscape);
+}
+body[data-theme="landscape"] main {
+  background: #fffffff0;
+  border-radius: 22px;
+  margin-top: 12px;
+  padding-block: 16px 110px;
+}
+body[data-theme="landscape"] header {
+  background: #ffffffec;
+}
+.face img {
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.muse {
+  background-image: url(muses.png);
+  background-size: 300% 300%;
+  display: block;
+  width: min(100%, 155px);
+  aspect-ratio: 1;
+  border-radius: 18px;
+  box-shadow: 0 4px 12px #242b4e30;
+}
+.detail .muse {
+  width: min(90%, 300px);
+}
+.product .view,
+.detail .view {
+  width: 98%;
+  height: auto;
+  aspect-ratio: 1.15;
+  border-radius: 14px;
+}
+.nav-sample {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 14px;
+  width: min(100%, 140px);
+  height: 52px;
+  margin: 24px auto;
+  color: #154243;
+}
+#shop-tabs,
+.s-pages {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-block: 15px;
+  scroll-margin-top: 20px;
+}
+#shop-tabs button,
+.s-pages button {
+  padding: 10px 14px;
+  border-radius: 20px;
+  font-size: 14px;
+  background: #fff;
+  border: 1px solid #d7dfda;
+}
+#shop-tabs button[aria-pressed="true"] {
+  background: #087866;
+  color: white;
+}
+#giftSearch {
+  width: 100%;
+  margin: 0;
+  border-radius: 14px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  font-size: 16px;
+}
+.s-pages {
+  justify-content: center;
+  gap: 20px;
+}
+@media (max-width: 600px) {
+  #shop-tabs button {
+    font-size: 12px;
+    padding: 9px 10px;
+  }
+  .product {
+    font-size: 14px;
+  }
+}
+.detail #buy[hidden] {
+  display: none;
 }

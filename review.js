@@ -2,7 +2,7 @@
 const review = (() => {
   let stop = () => {};
   const tile = () =>
-    `<button class="reminder review-start" onclick="review.start()"><span class="tile">${icon("Layers")}</span><div><strong>Ôn từ nổi</strong><small>Picture-in-Picture · Từ đã học</small></div>${icon("ChevronRight")}</button>`;
+    `<button class="reminder review-start" onclick="review.start()"><span class="tile">${icon("Layers")}</span><div><strong>Ôn từ nổi</strong><small>Linh vật PiP · 1 từ mỗi phút</small></div>${icon("ChevronRight")}</button>`;
   function start() {
     if (!account.active()) return;
     stop();
@@ -14,7 +14,7 @@ const review = (() => {
       );
     const box = document.createElement("div");
     box.className = "mini-review";
-    box.innerHTML = `<canvas width="800" height="400" role="img"></canvas><video muted playsinline aria-hidden="true"></video><div><button data-id="pause">Dừng</button><button data-id="next">Từ khác</button><button data-id="pip">Mở PiP ↗</button><button data-id="close" aria-label="Đóng ôn từ">${icon("X", 18)}</button></div><small role="status">Đổi từ mỗi 8 giây · Chọn Mở PiP để xem ngoài app.</small>`;
+    box.innerHTML = `<canvas width="800" height="400" role="img"></canvas><video muted playsinline aria-hidden="true"></video><div><button data-id="pause">Dừng</button><button data-id="next">Từ khác</button><button data-id="pip">Mở PiP ↗</button><button data-id="close" aria-label="Đóng ôn từ">${icon("X", 18)}</button></div><small role="status">Đổi từ mỗi phút · Chọn Mở PiP để xem ngoài app.</small>`;
     document.body.append(box);
     const el = (s) => box.querySelector(s);
     const video = el("video"),
@@ -23,11 +23,9 @@ const review = (() => {
       note = el("small"),
       pip = el("[data-id=pip]"),
       pause = el("[data-id=pause]");
-    // The in-page preview may animate the pet. Video uses the still portrait.
-    const portrait = document.createElement("img");
-    portrait.alt = "";
-    box.append(portrait);
-    const image = new Image();
+    const image = new Image(),
+      landscape = new Image();
+    let loadedScene = "";
     let drag;
     canvas.onpointerdown = (e) => {
       const r = box.getBoundingClientRect();
@@ -70,32 +68,43 @@ const review = (() => {
       bg.addColorStop(1, palette[1]);
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, 800, 400);
-      const face = document.querySelector("header .face");
-      const src = face?.querySelector("img")?.src;
-      if (src && portrait.src !== src) {
-        portrait.src = window.matchMedia?.("(prefers-reduced-motion: reduce)")
-          .matches
-          ? src.replace(".gif", ".png")
-          : src;
-        image.src = src.replace(".gif", ".png");
+      const n = shop.scene();
+      const file =
+        typeof n === "number" ? "views.png" : n === "fantasy.webp" ? n : "";
+      if (file && loadedScene !== file) {
+        loadedScene = file;
+        landscape.src = file;
       }
-      ctx.beginPath();
-      ctx.arc(142, 200, 111, 0, Math.PI * 2);
-      ctx.fillStyle = face?.classList.contains("rim-luna")
-        ? "#8e64db"
-        : face?.classList.contains("rim-bean")
-          ? "#edab2c"
-          : face?.classList.contains("rim-mochi")
-            ? "#0bab89"
-            : "#fff";
-      ctx.fill();
+      if (file && landscape.complete && landscape.naturalWidth) {
+        if (typeof n === "number")
+          ctx.drawImage(
+            landscape,
+            (n % 4) * 384 + 3,
+            (Math.floor(n / 4) * 1024) / 3 + 55,
+            378,
+            189,
+            0,
+            0,
+            800,
+            400,
+          );
+        else ctx.drawImage(landscape, 0, 128, 512, 256, 0, 0, 800, 400);
+        ctx.fillStyle = "#ffffffcf";
+        ctx.fillRect(258, 0, 542, 400);
+      }
       if (image.naturalWidth) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(142, 200, 100, 0, Math.PI * 2);
-        ctx.clip();
-        ctx.drawImage(image, 42, 100, 200, 200);
-        ctx.restore();
+        const i = shop.muse();
+        ctx.drawImage(
+          image,
+          (i % 3) * 418 + 74,
+          Math.floor(i / 3) * 418 + 3,
+          266,
+          412,
+          0,
+          0,
+          258,
+          400,
+        );
       }
       ctx.textAlign = "center";
       function line(value, size, y, color) {
@@ -112,7 +121,7 @@ const review = (() => {
     }
     function schedule() {
       clearTimeout(timer);
-      if (!paused) timer = setTimeout(next, 8000);
+      if (!paused) timer = setTimeout(next, 60_000);
     }
     function next() {
       if (!queue.length) {
@@ -124,7 +133,9 @@ const review = (() => {
       draw();
       schedule();
     }
-    image.onload = draw;
+    image.onload = landscape.onload = draw;
+    image.src = "muses.png";
+    document.addEventListener("outfit", draw);
     el("[data-id=next]").onclick = next;
     pause.onclick = () => {
       paused = !paused;
@@ -189,7 +200,8 @@ const review = (() => {
       exit();
       box.remove();
       release();
-      image.onload = null;
+      image.onload = landscape.onload = null;
+      document.removeEventListener("outfit", draw);
       stop = () => {};
     };
     el("[data-id=close]").onclick = stop;
