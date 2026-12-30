@@ -13,6 +13,8 @@ const shop = (() => {
     "Nền menu",
     "Linh vật PiP",
     "Chibi GIF",
+    "Thú cưng PiP",
+    "Phòng học Lofi",
   ];
   for (const [i, p] of ["bean", "mochi", "luna"].entries()) {
     const pet = ["Gấu Latte", "Ếch Mầm", "Mèo Luna"][i];
@@ -130,8 +132,45 @@ const shop = (() => {
       18,
       "chibi" + i + ".gif",
     ]);
-  const slotOf = (type) => ([1, 6].includes(type) ? 0 : type);
-  const has = (i) => i === 12 || state.owned.includes(i);
+
+  const petStart = items.length;
+  const pets =
+    "Cáo Tai Nghe|Cú Mây|Mèo Bông Tuyết|Thỏ Dâu|Rồng Bạc Hà|Nhím Nấm|Sư Tử Nắng|Dơi Trăng Khuyết|Kỳ Giông Đào|Cá Voi Sóng|Gấu Trúc Học Giả|Hươu Sao|Rái Cá Biển|Kỳ Lân Pha Lê|Rùa Lá|Gấu Trúc Đỏ|Sói Bạc|Vẹt Trời Xanh|Gấu Mật Ong|Ếch Sen|Chồn Hoa|Phượng Lửa|Hải Cẩu Tuyết|Cừu Ngân Hà|Cún Quế|Hổ Chớp|Sứa Cầu Vồng|Sóc Hạt Dẻ|Chim Cánh Cụt Pháp Sư|Cá Mao Tiên|Khủng Long Mầm|Hamster Anh Đào|Công Lam|Ngựa Bay|Bạch Tuộc Tím|Chuột Bánh Răng|Cá Mập Xanh|Tanuki Lá Phong|Báo Tuyết|Bướm Đào|Tắc Kè Cầu Vồng|Báo Trăng Đêm|Cá Ngựa San Hô|Quạ Bí Ngô|Koala Mơ Ngủ|Alpaca Kẹo|Bọ Ngọc|Vịt Áo Mưa|Capybara Cà Phê|Bướm Mặt Trăng".split(
+      "|",
+    );
+  pets.forEach((name, i) => items.push([name, 7, i ? 25 : 0, i + 9]));
+  const roomStart = items.length;
+  const rooms =
+    "Bình minh hoa anh đào|Cà phê ven biển|Thư viện London|Nhà trên cây|Mưa đêm Tokyo|Sân thượng hoàng hôn|Lò sưởi trên núi|Gác mái ngắm sao|Nhà kính|Góc học màu hồng|Vườn lá phong|Mèo bên cửa tuyết|Thư viện trường|Chuyến tàu mùa xuân|Quán cà phê thủy cung|Phòng đĩa than".split(
+      "|",
+    );
+  rooms.forEach((name, i) => items.push([name, 8, i ? 30 : 0, i + 12]));
+  const slotOf = (type) => [0, 0, 2, 3, 4, 5, 0, 5, 3][type];
+  const fade = () => state.fade ?? 45;
+  function paintFade(value) {
+    document.body.style.setProperty(
+      "--art-opacity",
+      String((100 - value) / 100),
+    );
+  }
+  function adjust(value, commit) {
+    const n = Math.max(10, Math.min(100, Math.round(Number(value))));
+    if (!Number.isFinite(n)) return;
+    paintFade(n);
+    $("#fadeValue").textContent = n + "%";
+    if (commit) {
+      state.fade = n;
+      state.fadeAt = Math.max(Date.now(), state.fadeAt + 1);
+      save();
+      document.dispatchEvent(new Event("outfit"));
+    }
+  }
+  function controls() {
+    const id = worn(3);
+    return `<div class="room-settings"><div class="room-demo">${id >= 0 ? preview(id) : "<span>Chưa chọn nền</span>"}</div><div><label for="fade">Độ mờ nền <output id="fadeValue">${fade()}%</output></label><input type="range" min="10" max="100" id="fade" value="${fade()}" oninput="shop.adjust(this.value,false)" onchange="shop.adjust(this.value,true)"><small>${items[id]?.[0] || "Nền mặc định"} · 100% để ẩn nền</small></div></div>`;
+  }
+
+  const has = (i) => items[i]?.[2] === 0 || state.owned.includes(i);
   function navPaint(i) {
     const h = hues[i % 10],
       a = "hsl(" + h + " 86% 88%)",
@@ -177,6 +216,16 @@ const shop = (() => {
     );
   }
   function scenery(n) {
+    if (n >= 12) {
+      const j = n - 12;
+      return (
+        "url(lofi.png) " +
+        ((j % 4) * 100) / 3 +
+        "% " +
+        (Math.floor(j / 4) * 100) / 3 +
+        "%/400% 400%"
+      );
+    }
     if (n === "fantasy.webp") return "url(fantasy.webp) center/cover";
     if (typeof n === "number")
       return (
@@ -197,8 +246,10 @@ const shop = (() => {
   function reset() {
     const body = document.body;
     delete body.dataset.theme;
+    body.classList.remove("lofi");
     body.style.removeProperty("--menu-paint");
     body.style.removeProperty("--landscape");
+    body.style.removeProperty("--art-opacity");
     category = -1;
     query = "";
     offset = 0;
@@ -257,7 +308,7 @@ const shop = (() => {
     const current = state.wear[slot];
     state.wear[slot] = [
       Math.max(Date.now(), (current?.[0] || 0) + 1),
-      current?.[1] === id ? -1 : id,
+      worn(slot) === id ? -1 : id,
     ];
     save();
     render(4);
@@ -267,8 +318,10 @@ const shop = (() => {
     return has(id) && items[id] && slotOf(items[id][1]) === slot
       ? id
       : slot === 5
-        ? 12
-        : -1;
+        ? petStart
+        : slot === 3 && !state.wear[3]
+          ? roomStart
+          : -1;
   }
   function face(id = worn(0), frame = worn(2)) {
     const src = items[id]?.[3] || "small.png";
@@ -286,6 +339,8 @@ const shop = (() => {
     const body = document.body,
       n = scene(),
       menu = items[worn(4)]?.[3];
+    paintFade(fade());
+    body.classList.toggle("lofi", n >= 12);
     body.dataset.theme = scenery(n) ? "landscape" : n || "";
     body.style.setProperty("--landscape", scenery(n));
     body.style.setProperty(
@@ -303,11 +358,15 @@ const shop = (() => {
   }
   function preview(i) {
     const [, type, , src] = items[i];
+    if (type === 7) {
+      const j = src - 9;
+      return `<span class="muse pet" style="background-image:url(pet${j < 25 ? 1 : 2}.png);background-position:${(j % 5) * 25}% ${Math.floor((j % 25) / 5) * 25}%"></span>`;
+    }
     if (type === 5)
       return `<span class="muse" style="background-position:${(src % 3) * 50}% ${Math.floor(src / 3) * 50}%"></span>`;
     if (type === 4)
       return `<span class="nav-sample" style="background:${navPaint(src)}">${icon("ShoppingBag")} Shop</span>`;
-    if (type === 3 && scenery(src))
+    if (slotOf(type) === 3 && scenery(src))
       return `<span class="swatch view" style="background:${scenery(src)}"></span>`;
     return type === 3
       ? `<span class="swatch" data-theme="${src}"></span>`
@@ -329,9 +388,9 @@ const shop = (() => {
       labels[type],
       `<div class="detail">${preview(i)}<h2>${title}</h2>
  <p id="buyNote">${owned ? "Đã sở hữu" : balance() < price ? "Cần thêm " + gem(price - balance()) : "Sau khi mua còn " + gem(balance() - price)}</p>
- <button class="primary" id="buy">${using ? (i === 12 ? "Đang dùng" : "Tháo xuống") : owned ? "Trang bị" : balance() < price ? "Học để nhận kim cương" : "Mua và trang bị · " + gem(price)}</button></div>`,
+ <button class="primary" id="buy">${using ? (i === petStart ? "Đang dùng" : "Tháo xuống") : owned ? "Trang bị" : balance() < price ? "Học để nhận kim cương" : "Mua và trang bị · " + gem(price)}</button></div>`,
     );
-    if (type === 5 && using) {
+    if (slotOf(type) === 5 && using) {
       const open = document.createElement("button");
       open.textContent = "Ôn từ với linh vật";
       open.className = "primary";
@@ -342,7 +401,7 @@ const shop = (() => {
       $(".detail").append(open);
     }
     const btn = $("#buy");
-    if (i === 12 && using) btn.hidden = true;
+    if (i === petStart && using) btn.hidden = true;
     btn.onclick = async () => {
       if (!owned && balance() < price) {
         dialog.close();
@@ -370,7 +429,9 @@ const shop = (() => {
   const size = 16;
   const choices = [
     [-1, "Tất cả"],
-    [5, "Linh vật PiP"],
+    [8, "Phòng học Lofi"],
+    [7, "Thú cưng PiP"],
+    [5, "Linh vật cũ"],
     [1, "Avatar GIF"],
     [3, "Hình nền"],
     [4, "Nền menu"],
@@ -381,12 +442,15 @@ const shop = (() => {
   ];
   const ids = items.map((_, i) => i);
   const sorted = [
-    ...ids.slice(12, 16),
-    21,
-    25,
-    37,
-    87,
-    ...ids.filter((i) => !(i >= 12 && i < 16) && ![21, 25, 37, 87].includes(i)),
+    ...new Set([
+      ...rooms.flatMap((_, i) => [roomStart + i, petStart + i]),
+      ...ids.slice(petStart),
+      21,
+      25,
+      37,
+      87,
+      ...ids,
+    ]),
   ];
   function results() {
     const list = sorted.filter(
@@ -428,12 +492,12 @@ const shop = (() => {
   function page() {
     const best = [
       style() * 4 + 1,
-      13 + style(),
-      25 + (story() % 12),
+      petStart + (story() % 50),
+      roomStart + (story() % 16),
       37 + (story() % 50),
     ];
-    return `<h1>Shop quà tặng</h1><div class="wallet">${face()}<div><strong>${gem(balance())}</strong><small>${state.owned.filter((i) => i !== 12).length + 1} / ${items.length} mẫu đã sở hữu</small></div></div>
- <details class="earning"><summary>Cách kiếm kim cương</summary>Thẻ mới +2 · Trả lời đúng lần đầu mỗi thẻ trong game +3 · Đọc hiểu +5 mỗi bài · Điền từ +2 mỗi câu · Sao ngày +5. Cần mạng để mua.</details>
+    return `<h1>Shop quà tặng</h1><div class="wallet">${face()}<div><strong>${gem(balance())}</strong><small>${items.filter((_, i) => has(i)).length} / ${items.length} mẫu đã sở hữu</small></div></div>
+ ${controls()}<details class="earning"><summary>Cách kiếm kim cương</summary>Thẻ mới +2 · Trả lời đúng lần đầu mỗi thẻ trong game +3 · Đọc hiểu +5 mỗi bài · Điền từ +2 mỗi câu · Sao ngày +5. Cần mạng để mua.</details>
  <details class="earning"><summary>Gợi ý · ${topic()}</summary><div class="store-grid">${best.map(tile).join("")}</div></details>
  <div id="shop-tabs">${choices.map(([id, label]) => `<button data-cat="${id}" aria-pressed="${category === id}" onclick="shop.filter(${id})">${label}</button>`).join("")}</div>
  <input type="search" id="giftSearch" placeholder="Tìm quà theo tên" aria-label="Tìm quà" value="${query.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;")}" oninput="shop.search(this.value)">
@@ -441,6 +505,9 @@ const shop = (() => {
   }
   return {
     items,
+    adjust,
+    fade,
+    petName: () => items[worn(5)][0],
     filter,
     search,
     flip,

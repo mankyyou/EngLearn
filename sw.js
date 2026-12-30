@@ -1,4 +1,4 @@
-const cache = "englearn-v7";
+const cache = "englearn-v8";
 self.addEventListener("install", (event) =>
   event.waitUntil(
     caches
@@ -13,6 +13,8 @@ self.addEventListener("install", (event) =>
           "arena.js",
           "review.js",
           "muses.png",
+          "lofi.png",
+          "pet1.png",
           "credits.txt",
           "rewards.css",
           "bean.png",

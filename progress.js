@@ -8,6 +8,8 @@ const Progress = (() => {
       seen: [],
       focus: "",
       focusAt: 0,
+      fade: 45,
+      fadeAt: 0,
       owned: [],
       wear: {},
       correct: [],
@@ -25,7 +27,7 @@ const Progress = (() => {
     for (const src of [a, b]) {
       if (!src || typeof src !== "object") continue;
       for (const [key, max] of [
-        ["owned", 1007],
+        ["owned", 1073],
         ["correct", 5036],
         ["read", 62],
         ["gaps", 186],
@@ -40,13 +42,22 @@ const Progress = (() => {
             ]),
           ].sort((x, y) => x - y);
       }
+      if (
+        Number.isInteger(src.fade) &&
+        src.fade >= 10 &&
+        src.fade <= 100 &&
+        stamp(src.fadeAt) > out.fadeAt
+      ) {
+        out.fade = src.fade;
+        out.fadeAt = src.fadeAt;
+      }
       for (const slot of [0, 2, 3, 4, 5]) {
         const entry = src.wear?.[slot];
         if (
           Array.isArray(entry) &&
           Number.isInteger(entry[1]) &&
           entry[1] >= -1 &&
-          entry[1] < 1007 &&
+          entry[1] < 1073 &&
           stamp(entry[0]) > (out.wear[slot]?.[0] || 0)
         )
           out.wear[slot] = [entry[0], entry[1]];

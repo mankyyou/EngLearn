@@ -1,14 +1,17 @@
-[data-theme="bean"] {
+body[data-theme="bean"]::before,
+.swatch[data-theme="bean"] {
   background:
     radial-gradient(circle at 90% 10%, #ffe19b, transparent 45%),
     linear-gradient(125deg, #fff7db, #ffe1d3) fixed;
 }
-[data-theme="mochi"] {
+body[data-theme="mochi"]::before,
+.swatch[data-theme="mochi"] {
   background:
     radial-gradient(ellipse at left top, #c9f7ba, transparent 52%),
     linear-gradient(120deg, #f5fff2, #b5efe8) fixed;
 }
-[data-theme="luna"] {
+body[data-theme="luna"]::before,
+.swatch[data-theme="luna"] {
   background:
     radial-gradient(circle at 15% 16%, #fff 1px, transparent 2px) 0 0/33px 41px,
     linear-gradient(145deg, #d5ccff, #ffe6fb 62%, #badfff) fixed;
@@ -564,15 +567,27 @@ header nav button.active {
   background: var(--menu-paint, var(--soft));
   color: #154243;
 }
-body[data-theme="landscape"]::before {
+body[data-theme]:not([data-theme=""])::before {
+  opacity: var(--art-opacity, 1);
+  pointer-events: none;
   content: "";
   position: fixed;
   inset: 0;
   z-index: -1;
+}
+body[data-theme="landscape"]::before {
   background: var(--landscape);
 }
+body[data-theme="landscape"].lofi::before {
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 101vmax;
+  height: 101vmax;
+}
 body[data-theme="landscape"] main {
-  background: #fffffff0;
+  background: rgb(255 255 255 / 80%);
   border-radius: 22px;
   margin-top: 12px;
   padding-block: 16px 110px;
@@ -658,4 +673,71 @@ body[data-theme="landscape"] header {
 }
 .detail #buy[hidden] {
   display: none;
+}
+body[data-theme]:has(dialog[open])::before {
+  opacity: calc(var(--art-opacity, 1) * 0.38);
+}
+.muse.pet {
+  background-size: 500% 500%;
+  border-radius: 50%;
+}
+.room-settings {
+  display: grid;
+  grid-template-columns: clamp(92px, 22vw, 155px) minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+  background: white;
+  padding: 14px;
+  border-radius: 20px;
+  box-shadow: 0 2px 12px #47391d0d;
+}
+.room-demo {
+  background: #f5f7f4;
+  border-radius: 14px;
+  text-align: center;
+  overflow: hidden;
+}
+.room-demo .swatch {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.4;
+  opacity: var(--art-opacity);
+  border: 0;
+  border-radius: 0;
+}
+.room-settings label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 700;
+}
+.room-settings output {
+  color: var(--green);
+}
+#fade {
+  display: block;
+  width: 100%;
+  height: 34px;
+  cursor: pointer;
+  accent-color: var(--green);
+  margin: 4px 0;
+}
+.room-settings small {
+  display: block;
+  line-height: 1.45;
+}
+@media (max-width: 650px) {
+  body[data-theme="landscape"] main {
+    width: calc(100% - 16px);
+    padding-inline: 10px;
+  }
+  .room-settings {
+    font-size: 13px;
+    gap: 10px;
+    padding: 10px;
+  }
+  .room-demo .swatch {
+    aspect-ratio: 1;
+  }
 }

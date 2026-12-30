@@ -55,6 +55,7 @@ const review = (() => {
       timer,
       watchdog,
       active = false;
+    let loadedPet = "";
     function draw() {
       if (!box.isConnected) return;
       const [word, vi] = current.parts;
@@ -70,13 +71,35 @@ const review = (() => {
       ctx.fillRect(0, 0, 800, 400);
       const n = shop.scene();
       const file =
-        typeof n === "number" ? "views.png" : n === "fantasy.webp" ? n : "";
+        n >= 12
+          ? "lofi.png"
+          : typeof n === "number"
+            ? "views.png"
+            : n === "fantasy.webp"
+              ? n
+              : "";
       if (file && loadedScene !== file) {
         loadedScene = file;
         landscape.src = file;
       }
       if (file && landscape.complete && landscape.naturalWidth) {
-        if (typeof n === "number")
+        ctx.save();
+        ctx.globalAlpha = 1 - shop.fade() / 100;
+        if (n >= 12) {
+          const side = landscape.naturalWidth / 4,
+            j = n - 12;
+          ctx.drawImage(
+            landscape,
+            (j % 4) * side + 3,
+            Math.floor(j / 4) * side + side * 0.38,
+            side - 6,
+            (side - 6) / 2,
+            0,
+            0,
+            800,
+            400,
+          );
+        } else if (typeof n === "number")
           ctx.drawImage(
             landscape,
             (n % 4) * 384 + 3,
@@ -89,11 +112,40 @@ const review = (() => {
             400,
           );
         else ctx.drawImage(landscape, 0, 128, 512, 256, 0, 0, 800, 400);
-        ctx.fillStyle = "#ffffffcf";
+        ctx.restore();
+        ctx.fillStyle = "#ffffffbf";
         ctx.fillRect(258, 0, 542, 400);
       }
-      if (image.naturalWidth) {
-        const i = shop.muse();
+      const i = shop.muse(),
+        j = i - 9;
+      const asset = j < 0 ? "muses.png" : j < 25 ? "pet1.png" : "pet2.png";
+      if (loadedPet !== asset) {
+        loadedPet = asset;
+        image.src = asset;
+      }
+      if (image.complete && image.naturalWidth && j >= 0) {
+        const side = image.naturalWidth / 5;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(138, 200, 123, 0, 2 * Math.PI);
+        ctx.clip();
+        ctx.drawImage(
+          image,
+          (j % 5) * side + 4,
+          Math.floor((j % 25) / 5) * side + 4,
+          side - 8,
+          side - 8,
+          15,
+          77,
+          246,
+          246,
+        );
+        ctx.restore();
+        ctx.fillStyle = "#183b42";
+        ctx.font = '700 24px "Be Vietnam Pro",sans-serif';
+        ctx.textAlign = "center";
+        ctx.fillText(shop.petName(), 138, 362, 238);
+      } else if (image.complete && image.naturalWidth) {
         ctx.drawImage(
           image,
           (i % 3) * 418 + 74,
@@ -134,7 +186,7 @@ const review = (() => {
       schedule();
     }
     image.onload = landscape.onload = draw;
-    image.src = "muses.png";
+
     document.addEventListener("outfit", draw);
     el("[data-id=next]").onclick = next;
     pause.onclick = () => {
