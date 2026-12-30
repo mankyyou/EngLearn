@@ -9,12 +9,24 @@ const Progress = (() => {
       scores: Array(6).fill(0),
       counts: {},
       answers: {},
+      stars: {},
+      goal: 0,
       last: 0,
       lastAt: 0,
     };
     const seen = new Set();
     for (const src of [a, b]) {
       if (!src || typeof src !== "object") continue;
+      if ([6, 12, 20].includes(src.goal)) out.goal = out.goal || src.goal;
+      for (const [day, ids] of Object.entries(src.stars || {})) {
+        if (!/^\d{4}-\d{1,2}-\d{1,2}$/.test(day) || !Array.isArray(ids))
+          continue;
+        out.stars[day] = [
+          ...new Set([...(out.stars[day] || []), ...ids.filter(validId)]),
+        ]
+          .sort((a, b) => a - b)
+          .slice(0, 3);
+      }
       if (Array.isArray(src.seen))
         for (const id of src.seen) if (validId(id)) seen.add(id);
       out.scores = out.scores.map((n, i) =>

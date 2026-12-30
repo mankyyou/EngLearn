@@ -1,4 +1,4 @@
-const cache = "englearn-v4";
+const cache = "englearn-v5";
 self.addEventListener("install", (event) =>
   event.waitUntil(
     caches
@@ -9,6 +9,8 @@ self.addEventListener("install", (event) =>
           "app.js",
           "supabase.js",
           "account.js",
+          "welcome.js",
+          "welcome.css",
           "progress.js",
           "vocab.js",
           "catalog.js",

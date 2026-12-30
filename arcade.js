@@ -62,6 +62,7 @@ function arcade(mode, scope) {
     const area = $(".arc");
     function finish(ok) {
       recordAnswer(c.id, ok);
+      const reward = ok ? festival.score(mode, c.id) : "";
       area.inert = true;
       if (ok) {
         score++;
@@ -76,7 +77,7 @@ function arcade(mode, scope) {
       $(".hud").innerHTML =
         `<b>${i + 1}/${queue.length} · ${score} đúng</b><span>${"♥".repeat(lives)}</span>`;
       $("#result").innerHTML =
-        `<b>${ok ? "Chính xác!" : "Hãy nhớ đáp án này"}</b><button class="review">${word} — ${vi} ${icon("Volume2")}</button><button class="primary">Tiếp tục</button>`;
+        `${reward}<b>${ok ? "Chính xác!" : "Hãy nhớ đáp án này"}</b><button class="review">${word} — ${vi} ${icon("Volume2")}</button><button class="primary">Tiếp tục</button>`;
       $(".review").onclick = () => speak(c.id);
       $("#result .primary").onclick = () => {
         i++;

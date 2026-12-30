@@ -18,7 +18,7 @@ const account = (() => {
     '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/></svg>';
   function button() {
     return (
-      '<button id="account" title="Tài khoản" aria-label="Tài khoản" onclick="account.open()" class="' +
+      '<button id="account-btn" title="Tài khoản" aria-label="Tài khoản" onclick="account.open()" class="' +
       (user ? "signed" : "") +
       '">' +
       glyph +
@@ -31,10 +31,45 @@ const account = (() => {
     status = message;
     const box = $("#sync-status");
     if (box) box.textContent = message;
-    const indicator = $("#account");
+    const indicator = $("#account-btn");
     if (indicator) indicator.title = message || "Tài khoản";
   }
+  let loading = false;
+  const active = () => Boolean(user && state.goal && !loading);
+  function gate() {
+    if (!user) return welcome.login(!ready, configured, login, status);
+    if (loading)
+      return welcome.cover('<p role="status">Đang tải tiến độ học…</p>');
+    welcome.setup((goal, starter) => {
+      if (!user || state.goal) return;
+      state.goal = goal;
+      state.last = starter;
+      state.lastAt = Date.now();
+      changed();
+      render(0);
+      if (hasGuest()) open();
+    });
+  }
+  async function login() {
+    const btn = $("#login");
+    btn.disabled = true;
+    try {
+      const { error } = await client.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: new URL("./", location.href).href,
+          queryParams: { prompt: "select_account" },
+        },
+      });
+      if (error) throw error;
+    } catch {
+      notify("Không mở được Google. Hãy kiểm tra kết nối rồi thử lại.");
+      btn.disabled = false;
+    }
+  }
   function refresh() {
+    if (loading) return;
+    if (!active()) return gate();
     if (dialog.open) return;
     const scope = $("#scope")?.value,
       query = $("#lookup")?.value,
@@ -59,6 +94,7 @@ const account = (() => {
     if (user) timer = setTimeout(sync, delay);
   }
   function changed() {
+    if (!user) return;
     persist();
     if (user) {
       version++;
@@ -149,67 +185,48 @@ const account = (() => {
   }
   function switchTo(next) {
     ready = true;
-    if ((user?.id || null) === (next?.id || null)) {
-      if (next) schedule(0);
+    if (user && user.id === next?.id) {
+      schedule(0);
       return;
     }
     clearTimeout(timer);
     pending = null;
     user = next;
     version++;
+    retry = 0;
     status = "";
+    loading = !!user;
     if (dialog.open) dialog.close();
-    apply(loadProgress(key()));
+    dialog.innerHTML = "";
+    apply(user ? loadProgress(key()) : {});
+    page = 0;
     render(0);
     if (user) {
-      if (hasGuest()) open();
-      schedule(0);
+      const current = user;
+      async function start() {
+        if (!state.goal) await sync();
+        else schedule(0);
+        if (current !== user) return;
+        loading = false;
+        render(0);
+        if (state.goal && hasGuest()) open();
+      }
+      start();
     }
   }
   function open() {
-    const importOption = user && hasGuest();
+    if (!user) return gate();
     modal(
       "Tài khoản",
       `<div class="profile">
- <h2 id="identity"></h2>
- <p id="sync-status" role="status"></p>
- ${
-   !ready
-     ? "<p>Đang kiểm tra phiên đăng nhập…</p>"
-     : user
-       ? `
- ${importOption ? '<section><b>Tiến độ học thử trên máy này</b><p>Chỉ nhập nếu đây là dữ liệu của bạn. Sau khi gộp, bản học thử sẽ chuyển vào tài khoản này.</p><button id="import">Nhập tiến độ học thử</button></section>' : ""}
- <button id="sync" class="primary">Đồng bộ ngay</button>
- <button id="logout">Đăng xuất trên thiết bị này</button>`
-       : configured
-         ? `<p>Đăng nhập cùng một tài khoản trên máy tính và iPhone để đồng bộ từ đã học, lỗi sai, lượt học và điểm game.</p>
- <button class="primary" id="login">Đăng nhập bằng Google</button>`
-         : "<p>Máy này đang lưu tiến độ học thử. Chủ ứng dụng cần cấu hình Supabase và Google để bật đồng bộ.</p>"
- }
- <button onclick="dialog.close()">${user ? "Quay lại học" : "Tiếp tục học thử"}</button></div>`,
+    <h2 id="identity"></h2><p id="sync-status" role="status"></p>
+    ${hasGuest() ? '<section><b>Tiến độ cũ trên máy này</b><p>Chỉ nhập nếu đây là dữ liệu của bạn.</p><button id="import">Nhập tiến độ học thử</button></section>' : ""}
+    <button id="sync" class="primary">Đồng bộ ngay</button>
+    <button id="logout">Đăng xuất trên thiết bị này</button>
+    <button onclick="dialog.close()">Quay lại</button></div>`,
     );
-    $("#identity").textContent = user?.email || "Học thử trên thiết bị";
+    $("#identity").textContent = user.email;
     notify(status);
-    if ($("#login"))
-      $("#login").onclick = async () => {
-        const btn = $("#login");
-        btn.disabled = true;
-        try {
-          const { error } = await client.auth.signInWithOAuth({
-            provider: "google",
-            options: {
-              redirectTo: new URL("./", location.href).href,
-              queryParams: { prompt: "select_account" },
-            },
-          });
-          if (error) throw error;
-        } catch {
-          notify(
-            "Không mở được Google. Kiểm tra kết nối và cấu hình đăng nhập.",
-          );
-          btn.disabled = false;
-        }
-      };
     if ($("#sync")) $("#sync").onclick = sync;
     if ($("#import"))
       $("#import").onclick = () => {
@@ -252,6 +269,30 @@ const account = (() => {
         }
       };
   }
+  let authSequence = 0;
+  async function checkSession(session) {
+    const seq = ++authSequence;
+    const candidate = session?.user;
+    if (!candidate || candidate.is_anonymous) {
+      switchTo(null);
+      return;
+    }
+    if (!navigator.onLine) {
+      switchTo(session.expires_at * 1000 > Date.now() ? candidate : null);
+      return;
+    }
+    try {
+      const { data, error } = await client.auth.getUser(session.access_token);
+      if (seq !== authSequence) return;
+      if (error || data?.user?.id !== candidate.id || data.user.is_anonymous)
+        throw Error();
+      switchTo(data.user);
+    } catch {
+      if (seq !== authSequence) return;
+      switchTo(null);
+      notify("Không xác nhận được tài khoản. Vui lòng đăng nhập lại.");
+    }
+  }
   function init() {
     if (!configured) return;
     const url = new URL(location.href);
@@ -274,8 +315,8 @@ const account = (() => {
     client.auth.onAuthStateChange((event, session) => {
       if (!["INITIAL_SESSION", "SIGNED_IN", "SIGNED_OUT"].includes(event))
         return;
-      setTimeout(() => {
-        switchTo(session?.user || null);
+      setTimeout(async () => {
+        await checkSession(session);
         if (event === "INITIAL_SESSION" && returning) {
           history.replaceState(null, "", new URL("./", location.href));
           if (!session) {
@@ -285,7 +326,6 @@ const account = (() => {
             open();
           }
         }
-        if ($("#sync-status")) open();
       }, 0);
     });
     window.addEventListener("online", sync);
@@ -295,5 +335,13 @@ const account = (() => {
       else schedule(150);
     });
   }
-  return { button, changed, open, init };
+  return {
+    button,
+    changed,
+    open,
+    init,
+    gate,
+    active,
+    signedIn: () => Boolean(user),
+  };
 })();

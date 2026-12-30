@@ -327,14 +327,14 @@ details {
     font-size: 18px;
   }
 }
-#account {
+#account-btn {
   border-radius: 24px;
   background: var(--soft);
   color: var(--green);
   padding: 10px 14px;
   font-size: 14px;
 }
-#account.signed {
+#account-btn.signed {
   background: var(--green);
   color: white;
 }
@@ -357,10 +357,10 @@ details {
   font-size: 14px;
 }
 @media (max-width: 1110px) {
-  #account span {
+  #account-btn span {
     display: none;
   }
-  #account {
+  #account-btn {
     padding: 9px;
   }
 }
