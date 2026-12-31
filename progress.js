@@ -3,9 +3,62 @@
 const Progress = (() => {
   const validId = (n) => Number.isInteger(n) && n >= 0 && n < 5036;
   const stamp = (n) => (Number.isSafeInteger(n) && n >= 0 ? n : 0);
+  // New schedules replace old ones. Each session has a separate completion timestamp.
+  function combinePlan(old, p) {
+    if (!p || !stamp(p.at) || (old && old.at > p.at)) return old;
+    const { at, start, weeks, minutes, days, base, l, r, goal } = p;
+    const score = (v, max) =>
+      Number.isInteger(v) && v >= 0 && v <= max && v % 5 === 0;
+    if (
+      !score(l, 495) ||
+      !score(r, 495) ||
+      !score(goal, 990) ||
+      !score(base, 990) ||
+      goal < 10 ||
+      base > goal ||
+      base === 5 ||
+      ((l || r) && (!l || !r || base !== l + r)) ||
+      !Number.isInteger(weeks) ||
+      weeks < 1 ||
+      weeks > 52 ||
+      ![15, 30, 45, 60, 90, 120].includes(minutes) ||
+      !Array.isArray(days) ||
+      days.length < 1 ||
+      days.length > 7 ||
+      days.length !== new Set(days).size ||
+      !days.every((d) => Number.isInteger(d) && d >= 0 && d <= 6) ||
+      typeof start !== "string" ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(start) ||
+      !Number.isFinite(Date.parse(start))
+    )
+      return old;
+    const done = old?.at === at ? old.done : {};
+    for (let i = 0; i < weeks * days.length; i++) {
+      const entry = p.done?.[i];
+      if (
+        Array.isArray(entry) &&
+        stamp(entry[0]) > (done[i]?.[0] || 0) &&
+        typeof entry[1] === "boolean"
+      )
+        done[i] = [entry[0], entry[1]];
+    }
+    return {
+      at,
+      start,
+      weeks,
+      minutes,
+      days: [...days],
+      base,
+      l,
+      r,
+      goal,
+      done,
+    };
+  }
   function merge(a = {}, b = {}) {
     const out = {
       seen: [],
+      plan: null,
       focus: "",
       focusAt: 0,
       fade: 45,
@@ -26,6 +79,7 @@ const Progress = (() => {
     const seen = new Set();
     for (const src of [a, b]) {
       if (!src || typeof src !== "object") continue;
+      out.plan = combinePlan(out.plan, src.plan);
       for (const [key, max] of [
         ["owned", 1073],
         ["correct", 5036],

@@ -1,4 +1,4 @@
-const cache = "englearn-v8";
+const cache = "englearn-v9";
 self.addEventListener("install", (event) =>
   event.waitUntil(
     caches
@@ -7,6 +7,8 @@ self.addEventListener("install", (event) =>
         c.addAll([
           "./",
           "app.js",
+          "toeic.js",
+          "toeic.css",
           "stories.js",
           "shop.js",
           "reading.js",

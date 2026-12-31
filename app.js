@@ -124,7 +124,7 @@ function render(p = page) {
  <section class="hero"><div><label>BÀI ${num(l.id + 1)} <em>•</em> ${l.topic ? "TỪ VỰNG" : "A1"}</label>
  <h2>${l.title}</h2><div class="meta">${icon("BookOpen", 18)} <span>${l.topic ? l.cards.length + " từ vựng" : "4 từ vựng · 2 mẫu câu"}</span> <em>•</em> <span>${icon("Clock", 17)} 5 phút</span></div>
  <button class="primary" onclick="learn(${l.id})">${count === l.cards.length ? "Ôn lại bài" : count ? "Học tiếp" : "Bắt đầu học"} ${icon("ArrowRight")}</button></div>
- <img src="friend.svg" alt="Capybara đeo tai nghe đọc sách"></section>
+ <img src="friend.svg" alt="Capybara đeo tai nghe đọc sách"></section>${toeic.tile()}
  <button class="explore" onclick="go(1)">${icon("BookOpen")} 5.000 từ · ${topics.size} chủ đề ${icon("ArrowRight")}</button>${reading.tile()}${review.tile()}${festival.card()}${section("Ôn tập · " + shop.topic(), 2)}${gameList()}
  </div><aside>${stats()}${shop.showcase()}
  <button class="reminder" onclick="remind()"><span class="tile">${icon("Bell", 24)}</span><div><strong>Nhắc ôn tập</strong><small>${state.push ? state.time + " hằng ngày" : "Đặt giờ học hằng ngày"}</small></div>${icon("ChevronRight")}</button>
@@ -134,9 +134,11 @@ function render(p = page) {
         ? catalog()
         : p === 2
           ? `<h1>Trò chơi ôn tập</h1><p>Gợi ý cho bạn · ${shop.topic()}. Sắp xếp câu dùng riêng các mẫu câu giao tiếp.</p>${scopeSelector()}${gameList()}<h2>Điểm cao nhất</h2>${games.map(([name], i) => `<p>${name} · ${state.scores[i]} câu đúng</p>`).join("")}`
-          : p === 4
-            ? shop.page()
-            : `<h1>Tiến độ</h1>${review.tile()}<p>${streak()} ngày liên tiếp • ${state.seen.length}/${all.length} thẻ đã học • ${lessons.filter((l) => l.cards.every(seen)).length}/${lessons.length} bài hoàn thành</p>${festival.collection()}${stats()}<p>Mỗi thẻ đã xem và mỗi câu trả lời đúng được tính là một lượt học.</p>${state.wrong.length ? `<button class="primary" onclick="study(all.filter(c=>state.wrong.includes(c.id)),'Ôn lỗi sai')">Ôn ${state.wrong.length} thẻ từng sai</button>` : ""}${library(lessons.filter((l) => l.cards.some(seen)))}`;
+          : p === 5
+            ? toeic.page()
+            : p === 4
+              ? shop.page()
+              : `<h1>Tiến độ</h1>${toeic.tile()}${review.tile()}<p>${streak()} ngày liên tiếp • ${state.seen.length}/${all.length} thẻ đã học • ${lessons.filter((l) => l.cards.every(seen)).length}/${lessons.length} bài hoàn thành</p>${festival.collection()}${stats()}<p>Mỗi thẻ đã xem và mỗi câu trả lời đúng được tính là một lượt học.</p>${state.wrong.length ? `<button class="primary" onclick="study(all.filter(c=>state.wrong.includes(c.id)),'Ôn lỗi sai')">Ôn ${state.wrong.length} thẻ từng sai</button>` : ""}${library(lessons.filter((l) => l.cards.some(seen)))}`;
   if (p === 1) browse();
 }
 function go(p) {
